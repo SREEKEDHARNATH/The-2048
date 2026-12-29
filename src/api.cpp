@@ -4,6 +4,7 @@
 #include "SDL_pixels.h"
 #include "SDL_render.h"
 #include "SDL_surface.h"
+#include "SDL_ttf.h"
 #include "app.h"
 #include <iostream>
 #include <memory>
@@ -80,4 +81,79 @@ void tImage::draw(){
 }
 std::shared_ptr<SDL_Texture> tImage::get(){
     return ptr;
+}
+
+tFont::tFont(){
+
+}
+tFont::tFont(const char* name,int ptsize){
+    set(name,ptsize);
+}
+tFont::tFont(TTF_Font* f){
+    set(f);
+}
+void tFont::set(const char* name,int ptsize){
+    auto f = TTF_OpenFont(name, ptsize);
+
+    if (!f){
+        std::cerr << TTF_GetError() << "\n";
+        return;
+    }
+
+    ptr.reset(f,TTF_CloseFont);
+}
+void tFont::set(TTF_Font* f){
+    if (f){
+        ptr.reset(f,TTF_CloseFont);
+    }
+}
+std::shared_ptr<TTF_Font> tFont::get(){
+    return ptr;
+}
+
+tText::tText(tFont* font,const char* txt,SDL_Color fg){
+    if (setFont(font)){
+        set(txt,fg);
+    }
+}
+void tText::set(const char* txt,SDL_Color fg){
+    if (std::string(txt).empty()){
+        std::cerr << "Text cannot be empty\n";
+        return;
+    }
+    if (f){
+        auto surf = TTF_RenderUTF8_Blended(f->get().get(), txt, fg);
+        if (!surf){
+            std::cerr << TTF_GetError() << "\n";
+            return;
+        }
+        auto t = SDL_CreateTextureFromSurface(tGetRenderer(), surf);
+        SDL_FreeSurface(surf);
+        if (!t){
+            std::cerr << SDL_GetError() << "\n";
+            return;
+        }
+        i.set(t);
+        r=i.r;
+        text=txt;
+    }
+}
+bool tText::setFont(tFont* font){
+    if (!font){
+        std::cerr << "Invalid font pointer\n";
+        return false;
+    }
+    if (!font->get().get()){
+        std::cerr << "Invalid font\n";
+        return false;
+    }
+    f=font;
+    return true;
+}
+void tText::draw(){
+    i.r=r;
+    i.draw();
+}
+std::string tText::get(){
+    return text;
 }

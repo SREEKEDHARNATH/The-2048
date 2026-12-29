@@ -6,6 +6,7 @@
 #include "SDL_timer.h"
 #include "SDL_video.h"
 #include "SDL_image.h"
+#include "SDL_ttf.h"
 #include "api.h"
 #include "listeners.h"
 #include <iostream>
@@ -20,7 +21,9 @@ void tRun(){
         return;
     }
 
+    tFont f("assets/font.ttf");
     tImage img(255,0,0);
+    tText txt(&f,"Hello World");
     SDL_Event e;
     bool running=true;
 
@@ -54,6 +57,7 @@ void tRun(){
 
         SDL_RenderClear(renderer);
         img.draw();
+        txt.draw();
         SDL_RenderPresent(renderer);
 
         tKUpdate();
@@ -68,6 +72,9 @@ bool tInit(){
         return false;
     }
     if ((IMG_Init(img_flags) & img_flags) != img_flags){
+        return false;
+    }
+    if (TTF_Init()){
         return false;
     }
     if (!(window = SDL_CreateWindow(tGetTitle(), SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED, tGetW(), tGetH(), SDL_WINDOW_HIDDEN))){
@@ -87,6 +94,7 @@ void tQuit(){
         SDL_DestroyWindow(window);
         window=NULL;
     }
+    TTF_Quit();
     IMG_Quit();
     SDL_Quit();
 }
