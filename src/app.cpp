@@ -11,11 +11,143 @@
 #include "api.h"
 #include "listeners.h"
 #include <iostream>
+#include <random>
 
 SDL_Window* window=NULL;
 SDL_Renderer* renderer=NULL;
 bool tInit();
 
+enum TYPE{
+    Z,//None
+    T,//Two
+    F,//Four
+    E,//Eight
+    ST,//Sixteen
+    TT,//Thirty Two
+    SF,//Sizty Four
+    OTE,//128
+    TFS,//256
+    FTW,//512
+    OTTF,//1024
+    TTFE//2048
+};
+
+struct block{
+    tImage i;
+    TYPE t=TYPE::Z;
+    tText te;
+};
+
+std::string getText(TYPE t){
+    switch (t) {
+        case T:
+            return "2";
+        case F:
+            return "4";
+        case E:
+            return "8";
+        case ST:
+            return "16";
+        case TT:
+            return "32";
+        case SF:
+            return "64";
+        case OTE:
+            return "128";
+        case TFS:
+            return "256";
+        case FTW:
+            return "512";
+        case OTTF:
+            return "1024";
+        case TTFE:
+            return "2048";
+        default:
+            return "";
+    }
+}
+
+TYPE getType(std::string t){
+    if (t == "2"){
+        return T;
+    }
+    else if (t == "4"){
+        return F;
+    }
+    else if (t == "8"){
+        return E;
+    }
+    else if (t == "16"){
+        return ST;
+    }
+    else if (t == "32"){
+        return TT;
+    }
+    else if (t == "64"){
+        return SF;
+    }
+    else if (t == "128"){
+        return OTE;
+    }
+    else if (t == "256"){
+        return TFS;
+    }
+    else if (t == "512"){
+        return FTW;
+    }
+    else if (t == "1024"){
+        return OTTF;
+    }
+    else if (t == "2048"){
+        return TTFE;
+    }
+    else {
+        return Z;
+    }
+}
+
+template<int size>class game{
+    tImage bg;
+    SDL_Rect bgr[size][size];
+    block blocks[size][size];
+    std::mt19937 gen;
+    std::uniform_int_distribution<int>dist;
+
+    public:
+        game(){
+            std::random_device rd;
+            std::mt19937 genr(rd());
+            std::uniform_int_distribution<int> distr(0,((size*size)-1));
+            gen=genr;
+            dist=distr;
+
+            bg.set(64, 30, 22,64,64);
+            int startw=300,starth=50;
+            int w=startw,h=starth,gap=12;
+            for (auto& bb : bgr){
+                for (auto& b : bb){
+                    b.w=bg.r.w;
+                    b.h=bg.r.h;
+                    b.x=w;
+                    b.y=h;
+                    w+=64+gap;
+                    if ((w-startw) >= (size*(64+gap))){
+                        w=startw;
+                        h+=64+gap;
+                    }
+                }
+            }
+        }
+        void draw(){
+            std::cout << dist(gen) << "\n";
+            for (auto& bb : bgr){
+                for (auto& b : bb){
+                    bg.r=b;
+                    bg.draw();
+                }
+            }
+        }
+};
 void tRun(){
     if (!tInit()){
         std::cerr << SDL_GetError() << "\n";
@@ -25,6 +157,7 @@ void tRun(){
     tFont f("assets/font.ttf");
     tImage img(255,0,0);
     tText txt(&f,"Hello World");
+    game<8> g;
     SDL_Event e;
     bool running=true;
 
@@ -57,8 +190,7 @@ void tRun(){
         }
 
         SDL_RenderClear(renderer);
-        img.draw();
-        txt.draw();
+        g.draw();
         SDL_RenderPresent(renderer);
 
         tKUpdate();

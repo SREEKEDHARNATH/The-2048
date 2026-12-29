@@ -111,7 +111,9 @@ void tFont::set(TTF_Font* f){
 std::shared_ptr<TTF_Font> tFont::get(){
     return ptr;
 }
-
+tText::tText(){
+    
+}
 tText::tText(tFont* font,const char* txt,SDL_Color fg){
     if (setFont(font)){
         set(txt,fg);

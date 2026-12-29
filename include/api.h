@@ -39,6 +39,7 @@ class tText{
     tFont* f;
     public:
         SDL_Rect r={0,0,0,0};
+        tText();
         tText(tFont* font,const char* txt,SDL_Color fg={255,255,255,255});
         void set(const char* txt,SDL_Color fg={255,255,255,255});
         bool setFont(tFont* font);
