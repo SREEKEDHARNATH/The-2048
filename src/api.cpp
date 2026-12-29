@@ -1,6 +1,7 @@
 #include "api.h"
 #include "SDL_error.h"
 #include "SDL_image.h"
+#include "SDL_mixer.h"
 #include "SDL_pixels.h"
 #include "SDL_render.h"
 #include "SDL_surface.h"
@@ -156,4 +157,90 @@ void tText::draw(){
 }
 std::string tText::get(){
     return text;
+}
+
+tSound::tSound(){
+
+}
+tSound::tSound(const char* name){
+    set(name);
+}
+void tSound::set(const char* name){
+    auto s = Mix_LoadWAV(name);
+    if (!s){
+        std::cerr << Mix_GetError() << "\n";
+    }
+    ptr.reset(s,Mix_FreeChunk);
+}
+void tSound::setVol(int v){
+    if (v >= 0 && v <= 100){
+        vol=v;
+        Mix_VolumeChunk(get().get(), vol);
+    }
+}
+int tSound::getVol(){
+    return vol;
+}
+void tSound::play(){
+    if (get().get()){
+        Mix_PlayChannel(-1, get().get(), false);
+    }
+}
+std::shared_ptr<Mix_Chunk> tSound::get(){
+    return ptr;
+}
+
+tMusic::tMusic(){
+
+}
+tMusic::tMusic(const char* name){
+    set(name);
+}
+void tMusic::set(const char* name){
+    auto m = Mix_LoadMUS(name);
+    if (!m){
+        std::cerr << Mix_GetError() << "\n";
+        return;
+    }
+    ptr.reset(m,Mix_FreeMusic);
+}
+void tMusic::setVol(int v){
+    if (v >= 0 && v <= 100){
+        vol=v;
+        Mix_VolumeMusic(vol);
+    }
+}
+int tMusic::getVol(){
+    return vol;
+}
+void tMusic::play(bool loops){
+    if (get().get()){
+        Mix_PlayMusic(get().get(), (loops ? 9999 : 0));
+        playing=true;
+    }
+}
+void tMusic::pause(){
+    if (get().get()){
+        if (playing){
+            Mix_PauseMusic();
+            playing=false;
+        }
+    }
+}
+void tMusic::resume(){
+    if (get().get()){
+        if (!playing){
+            Mix_ResumeMusic();
+        }
+    }
+}
+void tMusic::halt(){
+    if (get().get()){
+        if (playing){
+            Mix_HaltMusic();
+        }
+    }
+}
+std::shared_ptr<Mix_Music> tMusic::get(){
+    return ptr;
 }

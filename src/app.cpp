@@ -7,6 +7,7 @@
 #include "SDL_video.h"
 #include "SDL_image.h"
 #include "SDL_ttf.h"
+#include "SDL_mixer.h"
 #include "api.h"
 #include "listeners.h"
 #include <iostream>
@@ -68,10 +69,17 @@ void tRun(){
 
 bool tInit(){
     int img_flags=IMG_INIT_PNG | IMG_INIT_JPG;
+    int sound_flags=MIX_INIT_MP3;
     if (SDL_Init(SDL_INIT_EVERYTHING)){
         return false;
     }
     if ((IMG_Init(img_flags) & img_flags) != img_flags){
+        return false;
+    }
+    if ((Mix_Init(sound_flags) & sound_flags) != sound_flags){
+        return false;
+    }
+    if (Mix_OpenAudio(MIX_DEFAULT_FREQUENCY, MIX_DEFAULT_FORMAT, MIX_DEFAULT_CHANNELS, 1024)){
         return false;
     }
     if (TTF_Init()){
@@ -94,6 +102,8 @@ void tQuit(){
         SDL_DestroyWindow(window);
         window=NULL;
     }
+    Mix_CloseAudio();
+    Mix_Quit();
     TTF_Quit();
     IMG_Quit();
     SDL_Quit();
