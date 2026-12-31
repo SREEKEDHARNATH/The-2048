@@ -10,8 +10,11 @@
 #include "SDL_mixer.h"
 #include "api.h"
 #include "listeners.h"
+#include <cstdlib>
 #include <iostream>
+#include <map>
 #include <random>
+#include <utility>
 
 SDL_Window* window=NULL;
 SDL_Renderer* renderer=NULL;
@@ -35,7 +38,6 @@ enum TYPE{
 struct block{
     tImage i;
     TYPE t=TYPE::Z;
-    tText te;
 };
 
 std::string getText(TYPE t){
@@ -112,9 +114,39 @@ template<int size>class game{
     block blocks[size][size];
     std::mt19937 gen;
     std::uniform_int_distribution<int>dist;
-
+    int coverdist=0;
+    int startw=300,starth=50;
+    std::map<std::pair<int, int>, block*> map;
+    std::uniform_int_distribution<int> dis;
+    void summonrand(){
+        auto rand = dist(gen);
+        auto& b = blocks[rand/size][(rand-((rand/size)*size))];
+        if (dis(gen) == 3){
+            b.i.set("assets/images/4.png");
+            b.t=getType("4");
+        }
+        else {
+            b.i.set("assets/images/2.png");
+            b.t=getType("2");
+        }
+        b.i.r=bgr[rand/size][(rand-((rand/size)*size))];
+        if (map[{b.i.r.x,b.i.r.y}]){
+            //Note change this as this isnt even pseudo random
+            for (auto& bbb : bgr){
+                for (auto& bb : bbb){
+                    if (!(map[{bb.x,bb.y}])){
+                        b.i.r=bb;
+                    }
+                }   
+            }
+        }
+        else {
+            map[{b.i.r.x,b.i.r.y}]=&b;
+        }
+    }
     public:
         game(){
+            dis = std::uniform_int_distribution<int>(1,3);
             std::random_device rd;
             std::mt19937 genr(rd());
             std::uniform_int_distribution<int> distr(0,((size*size)-1));
@@ -122,8 +154,8 @@ template<int size>class game{
             dist=distr;
 
             bg.set(64, 30, 22,64,64);
-            int startw=300,starth=50;
             int w=startw,h=starth,gap=12;
+            coverdist=64+gap;
             for (auto& bb : bgr){
                 for (auto& b : bb){
                     b.w=bg.r.w;
@@ -137,17 +169,203 @@ template<int size>class game{
                     }
                 }
             }
+
+            summonrand();
+        }
+        void mvleft(){
+            summonrand();
+            int i=0;
+            while (i < size){
+                for (auto& blo : blocks){
+                    for (auto& bl : blo){
+                        if (bl.t != Z){
+                            bl.i.r.x-=coverdist;
+                            if (map[{bl.i.r.x,bl.i.r.y}] || bl.i.r.x==(startw-coverdist)){
+                                bl.i.r.x+=coverdist;
+                            }
+                            else {
+                                for (auto& bb : bgr){
+                                    for (auto& b : bb){
+                                        map[{b.x,b.y}]=NULL;
+                                    }
+                                }
+                                
+                                for (auto& bb : blocks){
+                                    for (auto& b : bb){
+                                        map[{b.i.r.x,b.i.r.y}]=&b;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                i++;   
+            }
+        }
+        void mvright(){
+            summonrand();
+            int i=0;
+            while (i < size){
+                for (auto& blo : blocks){
+                    for (auto& bl : blo){
+                        if (bl.t != Z){
+                            bl.i.r.x+=coverdist;
+                            if (map[{bl.i.r.x,bl.i.r.y}] || bl.i.r.x==(startw+(coverdist*size))){
+                                bl.i.r.x-=coverdist;
+                            }
+                            else {
+                                for (auto& bb : bgr){
+                                    for (auto& b : bb){
+                                        map[{b.x,b.y}]=NULL;
+                                    }
+                                }
+                                
+                                for (auto& bb : blocks){
+                                    for (auto& b : bb){
+                                        map[{b.i.r.x,b.i.r.y}]=&b;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                i++;   
+            }
+        }
+        void mvup(){
+            summonrand();
+            int i=0;
+            while (i < size){
+                for (auto& blo : blocks){
+                    for (auto& bl : blo){
+                        if (bl.t != Z){
+                            bl.i.r.y-=coverdist;
+                            if (map[{bl.i.r.x,bl.i.r.y}] || bl.i.r.y==(starth-coverdist)){
+                                bl.i.r.y+=coverdist;
+                            }
+                            else {
+                                for (auto& bb : bgr){
+                                    for (auto& b : bb){
+                                        map[{b.x,b.y}]=NULL;
+                                    }
+                                }
+                                
+                                for (auto& bb : blocks){
+                                    for (auto& b : bb){
+                                        map[{b.i.r.x,b.i.r.y}]=&b;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                i++;   
+            }
+        }
+        void mvdown(){
+            summonrand();
+            int i=0;
+            while (i < size){
+                for (auto& blo : blocks){
+                    for (auto& bl : blo){
+                        if (bl.t != Z){
+                            bl.i.r.y+=coverdist;
+                            if (map[{bl.i.r.x,bl.i.r.y}] || bl.i.r.y==(starth+(coverdist*size))){
+                                bl.i.r.y-=coverdist;
+                            }
+                            else {
+                                for (auto& bb : bgr){
+                                    for (auto& b : bb){
+                                        map[{b.x,b.y}]=NULL;
+                                    }
+                                }
+                                
+                                for (auto& bb : blocks){
+                                    for (auto& b : bb){
+                                        map[{b.i.r.x,b.i.r.y}]=&b;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                i++;   
+            }
         }
         void draw(){
-            std::cout << dist(gen) << "\n";
             for (auto& bb : bgr){
                 for (auto& b : bb){
                     bg.r=b;
                     bg.draw();
+                    map[{b.x,b.y}]=NULL;
+                }
+            }
+            
+            for (auto& bb : blocks){
+                for (auto& b : bb){
+                    map[{b.i.r.x,b.i.r.y}]=&b;
+                    b.i.draw();
                 }
             }
         }
 };
+#define tsize 8
+void move(game<tsize>& g,float secs=2){
+    bool left=false,right=false,up=false,down=false;
+
+    static int startx=0,starty=0;
+    if (tMIsDo(1)){
+        if (tMIsPr(1)){
+            startx=tMGetX();
+            starty=tMGetY();
+        }
+        if (std::abs(tMGetX()-startx) >= 100){
+            if ((tMGetX()-startx) >= 100){
+                right=true;
+            }
+            else {
+                left=true;
+            }
+            startx=tMGetX();
+            starty=tMGetY();
+        }
+        else if (std::abs(tMGetY()-starty) >= 100){
+            if ((tMGetY()-starty) >= 100){
+                down=true;
+            }
+            else {
+                up=true;
+            }
+            startx=tMGetX();
+            starty=tMGetY();
+        }
+    }
+    else {
+        startx=tMGetX();
+        starty=tMGetY();
+    }
+    
+    static Uint64 start=0;
+    if ((SDL_GetTicks64()-start) >= (secs*1000)){
+        start=SDL_GetTicks64();
+        if (tKIsPr(SDLK_LEFT) || left){
+            g.mvleft();
+        }
+        else if (tKIsPr(SDLK_RIGHT) || right){
+            g.mvright();
+        }
+        else if (tKIsPr(SDLK_UP) || up){
+            g.mvup();
+        }
+        else if (tKIsPr(SDLK_DOWN) || down){
+            g.mvdown();
+        }
+        else {
+            start=0;
+        }
+    }
+    left=false,right=false,up=false,down=false;
+}
 void tRun(){
     if (!tInit()){
         std::cerr << SDL_GetError() << "\n";
@@ -157,7 +375,7 @@ void tRun(){
     tFont f("assets/font.ttf");
     tImage img(255,0,0);
     tText txt(&f,"Hello World");
-    game<8> g;
+    game<tsize> g;
     SDL_Event e;
     bool running=true;
 
@@ -178,17 +396,16 @@ void tRun(){
                 case SDL_MOUSEWHEEL:
                     tMReg(e.wheel);
                     break;
-                case SDL_MOUSEBUTTONUP:
-                case SDL_MOUSEBUTTONDOWN:
+                    case SDL_MOUSEBUTTONUP:
+                    case SDL_MOUSEBUTTONDOWN:
                     tMReg(e.button);
                     break;
             }
         }
-
         if (tKIsPr(SDLK_ESCAPE)){
             running=false;
         }
-
+        move(g,1);
         SDL_RenderClear(renderer);
         g.draw();
         SDL_RenderPresent(renderer);
