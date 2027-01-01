@@ -120,38 +120,31 @@ template<int size>class game{
     int startw=300,starth=50;
     std::map<std::pair<int, int>, block*> map;
     std::uniform_int_distribution<int> dis;
-    int loopC=size*2;
     
     void summonrand(){
-        auto rand = dist(gen);
-        auto& b = blocks[rand/size][(rand-((rand/size)*size))];
-        if (dis(gen) == 3){
-            b.i.set("assets/images/4.png");
-            b.t=getType("4");
-        }
-        else {
-            b.i.set("assets/images/2.png");
-            b.t=getType("2");
-        }
-        b.i.r=bgr[rand/size][(rand-((rand/size)*size))];
-        if (map[{b.i.r.x,b.i.r.y}]){
-            //Note change this as this isnt even pseudo random
-            bool stop=false;
-            for (auto& bbb : bgr){
-                if (stop){
-                    continue;
-                }
-                for (auto& bb : bbb){
-                    if (!(map[{bb.x,bb.y}])){
-                        b.i.r=bb;
-                        stop=true;
-                        break;
+        //Note change this as this isnt even pseudo random
+        bool stop=false;
+        for (auto& bbb : blocks){
+            if (stop){
+                break;
+            }
+            for (auto& bb : bbb){
+                if (bb.t == Z){
+                    auto rand = dis(gen);
+                    if (rand == 2){
+                        bb.t=F;
+                        bb.i.set("assets/images/4.png");
                     }
-                }   
+                    else {
+                        bb.t=T;
+                        bb.i.set("assets/images/2.png");
+                    }
+                    stop=true;
+                    map[{bb.i.r.x,bb.i.r.y}]=&bb;
+                    break;
+                }
             }
         }
-        b.promoted=true;
-        map[{b.i.r.x,b.i.r.y}]=&b;
     }
     public:
         game(){
@@ -165,12 +158,16 @@ template<int size>class game{
             bg.set(64, 30, 22,64,64);
             int w=startw,h=starth,gap=12;
             coverdist=64+gap;
-            for (auto& bb : bgr){
-                for (auto& b : bb){
+            for (int i=0;i<8;i++){
+                for (int j=0;j<8;j++){
+                    auto& b = bgr[j][i]; 
                     b.w=bg.r.w;
                     b.h=bg.r.h;
                     b.x=w;
                     b.y=h;
+                    blocks[j][i].i.r=b;
+                    blocks[j][i].t=Z;
+                    map[{b.x,b.y}]=NULL;
                     w+=64+gap;
                     if ((w-startw) >= (size*(64+gap))){
                         w=startw;
@@ -182,162 +179,170 @@ template<int size>class game{
             summonrand();
         }
         void mvleft(){
-            int i=0;
-            while (i < loopC){
-                for (auto& blo : blocks){
-                    for (auto& bl : blo){
-                        if (bl.t != Z){
+            for (int i=1;i<8;i++){
+                for (int j=0;j<8;j++){
+                    auto& bl = blocks[j][i];
+                    if (bl.t != Z){
+                        do {
+                            if (bl.i.r.x==bgr[0][0].x){
+                                break;
+                            }
                             bl.i.r.x-=coverdist;
-                            if (map[{bl.i.r.x,bl.i.r.y}] || bl.i.r.x==(startw-coverdist)){
-                                bl.i.r.x+=coverdist;
-                                auto& b = bl;
-                                if (map[{b.i.r.x-coverdist,b.i.r.y}]){
-                                    if (map[{b.i.r.x-coverdist,b.i.r.y}]->t == b.t){
-                                        if (!map[{b.i.r.x,b.i.r.y}]->promoted){
-                                            map[{b.i.r.x-coverdist,b.i.r.y}]->t=(TYPE)(((int)(map[{b.i.r.x-coverdist,b.i.r.y}]->t))+1);
-                                            map[{b.i.r.x-coverdist,b.i.r.y}]->i.set(std::format("assets/images/{}.png",getText(map[{b.i.r.x-coverdist,b.i.r.y}]->t)).c_str());
-                                            map[{b.i.r.x,b.i.r.y}]=NULL;
-                                            map[{b.i.r.x-coverdist,b.i.r.y}]->promoted=true;
-                                            b.t=Z;
-                                        }
+                        } while (!map[{bl.i.r.x,bl.i.r.y}]);
+                        {
+                            auto& b = bl;
+                            if (map[{b.i.r.x-coverdist,b.i.r.y}]){
+                                if (map[{b.i.r.x-coverdist,b.i.r.y}]->t == b.t){
+                                    if (!map[{b.i.r.x,b.i.r.y}]->promoted){
+                                        map[{b.i.r.x-coverdist,b.i.r.y}]->t=(TYPE)(((int)(b.t))+1);
+                                        map[{b.i.r.x-coverdist,b.i.r.y}]->i.set(std::format("assets/images/{}.png",getText(map[{b.i.r.x-coverdist,b.i.r.y}]->t)).c_str());
+                                        map[{b.i.r.x-coverdist,b.i.r.y}]->promoted=true;
+                                        b.t=Z;
                                     }
                                 }
                             }
-                            for (auto& bb : bgr){
-                                for (auto& b : bb){
-                                    map[{b.x,b.y}]=NULL;
-                                }
+                        }
+                        for (auto& bb : bgr){
+                            for (auto& b : bb){
+                                map[{b.x,b.y}]=NULL;
                             }
-                            
-                            for (auto& bb : blocks){
-                                for (auto& b : bb){
+                        }
+                        
+                        for (auto& bb : blocks){
+                            for (auto& b : bb){
+                                if (b.t != Z){
                                     map[{b.i.r.x,b.i.r.y}]=&b;
                                 }
                             }
                         }
                     }
                 }
-                i++;   
             }
             summonrand();
         }
         void mvright(){
-            int i=0;
-            while (i < loopC){
-                for (auto& blo : blocks){
-                    for (auto& bl : blo){
-                        if (bl.t != Z){
+            for (int i=6;i>=0;i--){
+                for (int j=0;j<8;j++){
+                    auto& bl = blocks[j][i];
+                    if (bl.t != Z){
+                        do {
+                            if (bl.i.r.x==bgr[0][7].x){
+                                break;
+                            }
                             bl.i.r.x+=coverdist;
-                            if (map[{bl.i.r.x,bl.i.r.y}] || bl.i.r.x==(startw+(coverdist*size))){
-                                bl.i.r.x-=coverdist;
-                                auto& b = bl;
-                                if (map[{b.i.r.x+coverdist,b.i.r.y}]){
-                                    if (map[{b.i.r.x+coverdist,b.i.r.y}]->t == b.t){
-                                        if (!map[{b.i.r.x,b.i.r.y}]->promoted){
-                                            map[{b.i.r.x+coverdist,b.i.r.y}]->t=(TYPE)(((int)(map[{b.i.r.x+coverdist,b.i.r.y}]->t))+1);
-                                            map[{b.i.r.x+coverdist,b.i.r.y}]->i.set(std::format("assets/images/{}.png",getText(map[{b.i.r.x+coverdist,b.i.r.y}]->t)).c_str());
-                                            map[{b.i.r.x,b.i.r.y}]=NULL;
-                                            map[{b.i.r.x+coverdist,b.i.r.y}]->promoted=true;
-                                            b.t=Z;
-                                        }
+                        } while (!map[{bl.i.r.x,bl.i.r.y}]);
+                        {
+                            auto& b = bl;
+                            if (map[{b.i.r.x+coverdist,b.i.r.y}]){
+                                if (map[{b.i.r.x+coverdist,b.i.r.y}]->t == b.t){
+                                    if (!map[{b.i.r.x,b.i.r.y}]->promoted){
+                                        map[{b.i.r.x+coverdist,b.i.r.y}]->t=(TYPE)(((int)(b.t))+1);
+                                        map[{b.i.r.x+coverdist,b.i.r.y}]->i.set(std::format("assets/images/{}.png",getText(map[{b.i.r.x+coverdist,b.i.r.y}]->t)).c_str());
+                                        map[{b.i.r.x+coverdist,b.i.r.y}]->promoted=true;
+                                        b.t=Z;
                                     }
                                 }
                             }
-                            for (auto& bb : bgr){
-                                for (auto& b : bb){
-                                    map[{b.x,b.y}]=NULL;
-                                }
+                        }
+                        for (auto& bb : bgr){
+                            for (auto& b : bb){
+                                map[{b.x,b.y}]=NULL;
                             }
-                            
-                            for (auto& bb : blocks){
-                                for (auto& b : bb){
+                        }
+                        
+                        for (auto& bb : blocks){
+                            for (auto& b : bb){
+                                if (b.t != Z){
                                     map[{b.i.r.x,b.i.r.y}]=&b;
                                 }
                             }
                         }
                     }
                 }
-                i++;   
             }
             summonrand();
         }
         void mvup(){
-            int i=0;
-            while (i < loopC){
-                for (auto& blo : blocks){
-                    for (auto& bl : blo){
-                        if (bl.t != Z){
+            for (int j=1;j<8;j++){
+                for (int i=0;i<8;i++){
+                    auto& bl = blocks[j][i];
+                    if (bl.t != Z){
+                        do {
+                            if (bl.i.r.y==bgr[0][0].y){
+                                break;
+                            }
                             bl.i.r.y-=coverdist;
-                            if (map[{bl.i.r.x,bl.i.r.y}] || bl.i.r.y==(starth-coverdist)){
-                                bl.i.r.y+=coverdist;
-                                auto& b = bl;
-                                if (map[{b.i.r.x,b.i.r.y-coverdist}]){
-                                    if (map[{b.i.r.x,b.i.r.y-coverdist}]->t == b.t){
-                                        if (!map[{b.i.r.x,b.i.r.y}]->promoted){
-                                            map[{b.i.r.x,b.i.r.y-coverdist}]->t=(TYPE)(((int)(map[{b.i.r.x,b.i.r.y-coverdist}]->t))+1);
-                                            map[{b.i.r.x,b.i.r.y-coverdist}]->i.set(std::format("assets/images/{}.png",getText(map[{b.i.r.x,b.i.r.y-coverdist}]->t)).c_str());
-                                            map[{b.i.r.x,b.i.r.y}]=NULL;
-                                            map[{b.i.r.x,b.i.r.y-coverdist}]->promoted=true;
-                                            b.t=Z;
-                                        }
+                        } while (!map[{bl.i.r.x,bl.i.r.y}]);
+                        {
+                            auto& b = bl;
+                            if (map[{b.i.r.x,b.i.r.y-coverdist}]){
+                                if (map[{b.i.r.x,b.i.r.y-coverdist}]->t == b.t){
+                                    if (!map[{b.i.r.x,b.i.r.y}]->promoted){
+                                        map[{b.i.r.x,b.i.r.y-coverdist}]->t=(TYPE)(((int)(b.t))+1);
+                                        map[{b.i.r.x,b.i.r.y-coverdist}]->i.set(std::format("assets/images/{}.png",getText(map[{b.i.r.x,b.i.r.y-coverdist}]->t)).c_str());
+                                        map[{b.i.r.x,b.i.r.y-coverdist}]->promoted=true;
+                                        b.t=Z;
                                     }
                                 }
                             }
-                            for (auto& bb : bgr){
-                                for (auto& b : bb){
-                                    map[{b.x,b.y}]=NULL;
-                                }
+                        }
+                        for (auto& bb : bgr){
+                            for (auto& b : bb){
+                                map[{b.x,b.y}]=NULL;
                             }
-                            
-                            for (auto& bb : blocks){
-                                for (auto& b : bb){
+                        }
+                        
+                        for (auto& bb : blocks){
+                            for (auto& b : bb){
+                                if (b.t != Z){
                                     map[{b.i.r.x,b.i.r.y}]=&b;
                                 }
                             }
                         }
                     }
                 }
-                i++;   
             }
             summonrand();
         }
         void mvdown(){
-            int i=0;
-            while (i < loopC){
-                for (auto& blo : blocks){
-                    for (auto& bl : blo){
-                        if (bl.t != Z){
+            for (int j=6;j>=0;j--){
+                for (int i=0;i<8;i++){
+                    auto& bl = blocks[j][i];
+                    if (bl.t != Z){
+                        do {
+                            if (bl.i.r.y==bgr[7][0].y){
+                                break;
+                            }
                             bl.i.r.y+=coverdist;
-                            if (map[{bl.i.r.x,bl.i.r.y}] || bl.i.r.y==(starth+(coverdist*size))){
-                                bl.i.r.y-=coverdist;
-                                auto& b = bl;
-                                if (map[{b.i.r.x,b.i.r.y+coverdist}]){
-                                    if (map[{b.i.r.x,b.i.r.y+coverdist}]->t == b.t){
-                                        if (!map[{b.i.r.x,b.i.r.y}]->promoted){
-                                            map[{b.i.r.x,b.i.r.y+coverdist}]->t=(TYPE)(((int)(map[{b.i.r.x,b.i.r.y+coverdist}]->t))+1);
-                                            map[{b.i.r.x,b.i.r.y+coverdist}]->i.set(std::format("assets/images/{}.png",getText(map[{b.i.r.x,b.i.r.y+coverdist}]->t)).c_str());
-                                            map[{b.i.r.x,b.i.r.y}]=NULL;
-                                            map[{b.i.r.x,b.i.r.y+coverdist}]->promoted=true;
-                                            b.t=Z;
-                                        }
+                        } while (!map[{bl.i.r.x,bl.i.r.y}]);
+                        {
+                            auto& b = bl;
+                            if (map[{b.i.r.x,b.i.r.y+coverdist}]){
+                                if (map[{b.i.r.x,b.i.r.y+coverdist}]->t == b.t){
+                                    if (!map[{b.i.r.x,b.i.r.y}]->promoted){
+                                        map[{b.i.r.x,b.i.r.y+coverdist}]->t=(TYPE)(((int)(b.t))+1);
+                                        map[{b.i.r.x,b.i.r.y+coverdist}]->i.set(std::format("assets/images/{}.png",getText(map[{b.i.r.x,b.i.r.y+coverdist}]->t)).c_str());
+                                        map[{b.i.r.x,b.i.r.y+coverdist}]->promoted=true;
+                                        b.t=Z;
                                     }
                                 }
                             }
-                            for (auto& bb : bgr){
-                                for (auto& b : bb){
-                                    map[{b.x,b.y}]=NULL;
-                                }
+                        }
+                        for (auto& bb : bgr){
+                            for (auto& b : bb){
+                                map[{b.x,b.y}]=NULL;
                             }
-                            
-                            for (auto& bb : blocks){
-                                for (auto& b : bb){
+                        }
+                        
+                        for (auto& bb : blocks){
+                            for (auto& b : bb){
+                                if (b.t != Z){
                                     map[{b.i.r.x,b.i.r.y}]=&b;
                                 }
                             }
                         }
                     }
                 }
-                i++;   
             }
             summonrand();
         }
