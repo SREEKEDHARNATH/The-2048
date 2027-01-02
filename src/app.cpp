@@ -40,6 +40,7 @@ struct block{
     tImage i;
     TYPE t=TYPE::Z;
     bool promoted=false;
+    SDL_Rect r;
 };
 
 std::string getText(TYPE t){
@@ -122,51 +123,58 @@ template<int size>class game{
     std::uniform_int_distribution<int> dis;
     
     void summonrand(){
-        //Note change this as this isnt even pseudo random
-        bool stop=false;
-        for (auto& bbb : blocks){
-            if (stop){
-                break;
-            }
-            for (auto& bb : bbb){
-                if (bb.t == Z){
-                    auto rand = dis(gen);
-                    if (rand == 2){
-                        bb.t=F;
-                        bb.i.set("assets/images/4.png");
-                    }
-                    else {
-                        bb.t=T;
-                        bb.i.set("assets/images/2.png");
-                    }
-                    stop=true;
-                    map[{bb.i.r.x,bb.i.r.y}]=&bb;
-                    break;
+        int empty[size*size][2];
+        int count=0;
+        for (int i=0;i<size;i++){
+            for (int j=0;j<size;j++){
+                if (blocks[i][j].t == Z){
+                    empty[count][0]=i;
+                    empty[count][1]=j;
+                    count++;
                 }
             }
         }
+        if (count == 0){
+            return;
+        }
+        std::uniform_int_distribution<int> edist(0,count-1);
+        int pick=edist(gen);
+        auto randx=empty[pick][0],randy=empty[pick][1];
+        auto& b = blocks[randx][randy];
+        if (dis(gen) == 2){
+            b.t=F;
+            b.i.set("assets/images/4.png");
+        }
+        else {
+            b.t=T;
+            b.i.set("assets/images/2.png");
+        }
+        b.i.r=bgr[randx][randy];
+        b.promoted=false;
+        map[{b.i.r.x,b.i.r.y}]=&b;
     }
     public:
         game(){
             dis = std::uniform_int_distribution<int>(1,3);
             std::random_device rd;
             std::mt19937 genr(rd());
-            std::uniform_int_distribution<int> distr(0,((size*size)-1));
+            std::uniform_int_distribution<int> distr(0,size-1);
             gen=genr;
             dist=distr;
 
             bg.set(64, 30, 22,64,64);
             int w=startw,h=starth,gap=12;
             coverdist=64+gap;
-            for (int i=0;i<8;i++){
-                for (int j=0;j<8;j++){
-                    auto& b = bgr[j][i]; 
+            for (int i=0;i<size;i++){
+                for (int j=0;j<size;j++){
+                    auto& b = bgr[i][j];
                     b.w=bg.r.w;
                     b.h=bg.r.h;
                     b.x=w;
                     b.y=h;
-                    blocks[j][i].i.r=b;
-                    blocks[j][i].t=Z;
+                    blocks[i][j].i.r=b;
+                    blocks[i][j].r=b;
+                    blocks[i][j].t=Z;
                     map[{b.x,b.y}]=NULL;
                     w+=64+gap;
                     if ((w-startw) >= (size*(64+gap))){
@@ -179,172 +187,184 @@ template<int size>class game{
             summonrand();
         }
         void mvleft(){
-            for (int i=1;i<8;i++){
-                for (int j=0;j<8;j++){
+            bool moved=false;
+            for (int i=1;i<size;i++){
+                for (int j=0;j<size;j++){
                     auto& bl = blocks[j][i];
                     if (bl.t != Z){
-                        do {
-                            if (bl.i.r.x==bgr[0][0].x){
-                                break;
-                            }
-                            bl.i.r.x-=coverdist;
-                        } while (!map[{bl.i.r.x,bl.i.r.y}]);
-                        {
-                            auto& b = bl;
-                            if (map[{b.i.r.x-coverdist,b.i.r.y}]){
-                                if (map[{b.i.r.x-coverdist,b.i.r.y}]->t == b.t){
-                                    if (!map[{b.i.r.x,b.i.r.y}]->promoted){
-                                        map[{b.i.r.x-coverdist,b.i.r.y}]->t=(TYPE)(((int)(b.t))+1);
-                                        map[{b.i.r.x-coverdist,b.i.r.y}]->i.set(std::format("assets/images/{}.png",getText(map[{b.i.r.x-coverdist,b.i.r.y}]->t)).c_str());
-                                        map[{b.i.r.x-coverdist,b.i.r.y}]->promoted=true;
-                                        b.t=Z;
-                                    }
-                                }
-                            }
+                        int k=i;
+                        while (k > 0 && blocks[j][k-1].t == Z){
+                            k--;
                         }
-                        for (auto& bb : bgr){
-                            for (auto& b : bb){
-                                map[{b.x,b.y}]=NULL;
-                            }
+                        if (k > 0 && blocks[j][k-1].t == bl.t && !blocks[j][k-1].promoted && bl.t != TTFE){
+                            blocks[j][k-1].t=(TYPE)(((int)(bl.t))+1);
+                            blocks[j][k-1].i.set(std::format("assets/images/{}.png",getText(blocks[j][k-1].t)).c_str());
+                            blocks[j][k-1].i.r=bgr[j][k-1];
+                            blocks[j][k-1].promoted=true;
+                            bl.t=Z;
+                            moved=true;
                         }
-                        
-                        for (auto& bb : blocks){
-                            for (auto& b : bb){
-                                if (b.t != Z){
-                                    map[{b.i.r.x,b.i.r.y}]=&b;
-                                }
-                            }
+                        else if (k != i){
+                            blocks[j][k].t=bl.t;
+                            blocks[j][k].i.set(std::format("assets/images/{}.png",getText(blocks[j][k].t)).c_str());
+                            blocks[j][k].i.r=bgr[j][k];
+                            bl.t=Z;
+                            moved=true;
                         }
                     }
                 }
             }
-            summonrand();
+            for (auto& bb : bgr){
+                for (auto& b : bb){
+                    map[{b.x,b.y}]=NULL;
+                }
+            }
+            for (auto& bb : blocks){
+                for (auto& b : bb){
+                    b.promoted=false;
+                    if (b.t != Z){
+                        map[{b.i.r.x,b.i.r.y}]=&b;
+                    }
+                }
+            }
+            if (moved){
+                summonrand();
+            }
         }
         void mvright(){
-            for (int i=6;i>=0;i--){
-                for (int j=0;j<8;j++){
+            bool moved=false;
+            for (int i=size-2;i>=0;i--){
+                for (int j=0;j<size;j++){
                     auto& bl = blocks[j][i];
                     if (bl.t != Z){
-                        do {
-                            if (bl.i.r.x==bgr[0][7].x){
-                                break;
-                            }
-                            bl.i.r.x+=coverdist;
-                        } while (!map[{bl.i.r.x,bl.i.r.y}]);
-                        {
-                            auto& b = bl;
-                            if (map[{b.i.r.x+coverdist,b.i.r.y}]){
-                                if (map[{b.i.r.x+coverdist,b.i.r.y}]->t == b.t){
-                                    if (!map[{b.i.r.x,b.i.r.y}]->promoted){
-                                        map[{b.i.r.x+coverdist,b.i.r.y}]->t=(TYPE)(((int)(b.t))+1);
-                                        map[{b.i.r.x+coverdist,b.i.r.y}]->i.set(std::format("assets/images/{}.png",getText(map[{b.i.r.x+coverdist,b.i.r.y}]->t)).c_str());
-                                        map[{b.i.r.x+coverdist,b.i.r.y}]->promoted=true;
-                                        b.t=Z;
-                                    }
-                                }
-                            }
+                        int k=i;
+                        while (k < size-1 && blocks[j][k+1].t == Z){
+                            k++;
                         }
-                        for (auto& bb : bgr){
-                            for (auto& b : bb){
-                                map[{b.x,b.y}]=NULL;
-                            }
+                        if (k < size-1 && blocks[j][k+1].t == bl.t && !blocks[j][k+1].promoted && bl.t != TTFE){
+                            blocks[j][k+1].t=(TYPE)(((int)(bl.t))+1);
+                            blocks[j][k+1].i.set(std::format("assets/images/{}.png",getText(blocks[j][k+1].t)).c_str());
+                            blocks[j][k+1].i.r=bgr[j][k+1];
+                            blocks[j][k+1].promoted=true;
+                            bl.t=Z;
+                            moved=true;
                         }
-                        
-                        for (auto& bb : blocks){
-                            for (auto& b : bb){
-                                if (b.t != Z){
-                                    map[{b.i.r.x,b.i.r.y}]=&b;
-                                }
-                            }
+                        else if (k != i){
+                            blocks[j][k].t=bl.t;
+                            blocks[j][k].i.set(std::format("assets/images/{}.png",getText(blocks[j][k].t)).c_str());
+                            blocks[j][k].i.r=bgr[j][k];
+                            bl.t=Z;
+                            moved=true;
                         }
                     }
                 }
             }
-            summonrand();
+            for (auto& bb : bgr){
+                for (auto& b : bb){
+                    map[{b.x,b.y}]=NULL;
+                }
+            }
+            for (auto& bb : blocks){
+                for (auto& b : bb){
+                    b.promoted=false;
+                    if (b.t != Z){
+                        map[{b.i.r.x,b.i.r.y}]=&b;
+                    }
+                }
+            }
+            if (moved){
+                summonrand();
+            }
         }
         void mvup(){
-            for (int j=1;j<8;j++){
-                for (int i=0;i<8;i++){
+            bool moved=false;
+            for (int j=1;j<size;j++){
+                for (int i=0;i<size;i++){
                     auto& bl = blocks[j][i];
                     if (bl.t != Z){
-                        do {
-                            if (bl.i.r.y==bgr[0][0].y){
-                                break;
-                            }
-                            bl.i.r.y-=coverdist;
-                        } while (!map[{bl.i.r.x,bl.i.r.y}]);
-                        {
-                            auto& b = bl;
-                            if (map[{b.i.r.x,b.i.r.y-coverdist}]){
-                                if (map[{b.i.r.x,b.i.r.y-coverdist}]->t == b.t){
-                                    if (!map[{b.i.r.x,b.i.r.y}]->promoted){
-                                        map[{b.i.r.x,b.i.r.y-coverdist}]->t=(TYPE)(((int)(b.t))+1);
-                                        map[{b.i.r.x,b.i.r.y-coverdist}]->i.set(std::format("assets/images/{}.png",getText(map[{b.i.r.x,b.i.r.y-coverdist}]->t)).c_str());
-                                        map[{b.i.r.x,b.i.r.y-coverdist}]->promoted=true;
-                                        b.t=Z;
-                                    }
-                                }
-                            }
+                        int k=j;
+                        while (k > 0 && blocks[k-1][i].t == Z){
+                            k--;
                         }
-                        for (auto& bb : bgr){
-                            for (auto& b : bb){
-                                map[{b.x,b.y}]=NULL;
-                            }
+                        if (k > 0 && blocks[k-1][i].t == bl.t && !blocks[k-1][i].promoted && bl.t != TTFE){
+                            blocks[k-1][i].t=(TYPE)(((int)(bl.t))+1);
+                            blocks[k-1][i].i.set(std::format("assets/images/{}.png",getText(blocks[k-1][i].t)).c_str());
+                            blocks[k-1][i].i.r=bgr[k-1][i];
+                            blocks[k-1][i].promoted=true;
+                            bl.t=Z;
+                            moved=true;
                         }
-                        
-                        for (auto& bb : blocks){
-                            for (auto& b : bb){
-                                if (b.t != Z){
-                                    map[{b.i.r.x,b.i.r.y}]=&b;
-                                }
-                            }
+                        else if (k != j){
+                            blocks[k][i].t=bl.t;
+                            blocks[k][i].i.set(std::format("assets/images/{}.png",getText(blocks[k][i].t)).c_str());
+                            blocks[k][i].i.r=bgr[k][i];
+                            bl.t=Z;
+                            moved=true;
                         }
                     }
                 }
             }
-            summonrand();
+            for (auto& bb : bgr){
+                for (auto& b : bb){
+                    map[{b.x,b.y}]=NULL;
+                }
+            }
+            for (auto& bb : blocks){
+                for (auto& b : bb){
+                    b.promoted=false;
+                    if (b.t != Z){
+                        map[{b.i.r.x,b.i.r.y}]=&b;
+                    }
+                }
+            }
+            if (moved){
+                summonrand();
+            }
         }
         void mvdown(){
-            for (int j=6;j>=0;j--){
-                for (int i=0;i<8;i++){
+            bool moved=false;
+            for (int j=size-2;j>=0;j--){
+                for (int i=0;i<size;i++){
                     auto& bl = blocks[j][i];
                     if (bl.t != Z){
-                        do {
-                            if (bl.i.r.y==bgr[7][0].y){
-                                break;
-                            }
-                            bl.i.r.y+=coverdist;
-                        } while (!map[{bl.i.r.x,bl.i.r.y}]);
-                        {
-                            auto& b = bl;
-                            if (map[{b.i.r.x,b.i.r.y+coverdist}]){
-                                if (map[{b.i.r.x,b.i.r.y+coverdist}]->t == b.t){
-                                    if (!map[{b.i.r.x,b.i.r.y}]->promoted){
-                                        map[{b.i.r.x,b.i.r.y+coverdist}]->t=(TYPE)(((int)(b.t))+1);
-                                        map[{b.i.r.x,b.i.r.y+coverdist}]->i.set(std::format("assets/images/{}.png",getText(map[{b.i.r.x,b.i.r.y+coverdist}]->t)).c_str());
-                                        map[{b.i.r.x,b.i.r.y+coverdist}]->promoted=true;
-                                        b.t=Z;
-                                    }
-                                }
-                            }
+                        int k=j;
+                        while (k < size-1 && blocks[k+1][i].t == Z){
+                            k++;
                         }
-                        for (auto& bb : bgr){
-                            for (auto& b : bb){
-                                map[{b.x,b.y}]=NULL;
-                            }
+                        if (k < size-1 && blocks[k+1][i].t == bl.t && !blocks[k+1][i].promoted && bl.t != TTFE){
+                            blocks[k+1][i].t=(TYPE)(((int)(bl.t))+1);
+                            blocks[k+1][i].i.set(std::format("assets/images/{}.png",getText(blocks[k+1][i].t)).c_str());
+                            blocks[k+1][i].i.r=bgr[k+1][i];
+                            blocks[k+1][i].promoted=true;
+                            bl.t=Z;
+                            moved=true;
                         }
-                        
-                        for (auto& bb : blocks){
-                            for (auto& b : bb){
-                                if (b.t != Z){
-                                    map[{b.i.r.x,b.i.r.y}]=&b;
-                                }
-                            }
+                        else if (k != j){
+                            blocks[k][i].t=bl.t;
+                            blocks[k][i].i.set(std::format("assets/images/{}.png",getText(blocks[k][i].t)).c_str());
+                            blocks[k][i].i.r=bgr[k][i];
+                            bl.t=Z;
+                            moved=true;
                         }
                     }
                 }
             }
-            summonrand();
+            for (auto& bb : bgr){
+                for (auto& b : bb){
+                    map[{b.x,b.y}]=NULL;
+                }
+            }
+            for (auto& bb : blocks){
+                for (auto& b : bb){
+                    b.promoted=false;
+                    if (b.t != Z){
+                        map[{b.i.r.x,b.i.r.y}]=&b;
+                    }
+                }
+            }
+            if (moved){
+                summonrand();
+            }
         }
         void draw(){
             for (auto& bb : bgr){
