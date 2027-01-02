@@ -10,7 +10,9 @@
 #include "SDL_mixer.h"
 #include "api.h"
 #include "listeners.h"
+#include <algorithm>
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <map>
 #include <random>
@@ -115,13 +117,14 @@ TYPE getType(std::string t){
 template<int size>class game{
     tImage bg;
     SDL_Rect bgr[size][size];
-    block blocks[size][size];
     std::mt19937 gen;
     std::uniform_int_distribution<int>dist;
     int coverdist=0;
     int startw=300,starth=50;
     std::map<std::pair<int, int>, block*> map;
+    std::map<TYPE, bool> firstime;
     std::uniform_int_distribution<int> dis;
+    tSound upd;
     
     void summonrand(){
         int empty[size*size][2];
@@ -155,16 +158,20 @@ template<int size>class game{
         map[{b.i.r.x,b.i.r.y}]=&b;
     }
     public:
+        block blocks[size][size];
         int score=0,moves=0;
         bool won=false;
-        game(){
+        game() : upd("assets/sounds/upgrade.mp3"){
+            reset();
+        }
+        void reset(){
             dis = std::uniform_int_distribution<int>(1,3);
             std::random_device rd;
             std::mt19937 genr(rd());
             std::uniform_int_distribution<int> distr(0,size-1);
             gen=genr;
             dist=distr;
-
+    
             bg.set(64, 30, 22,64,64);
             int w=startw,h=starth,gap=12;
             coverdist=64+gap;
@@ -186,9 +193,11 @@ template<int size>class game{
                     }
                 }
             }
-
+    
             summonrand();
             score=0;
+            moves=0;
+            won=false;
         }
         bool mvleft(bool change=true){
             bool moved=false;
@@ -204,6 +213,10 @@ template<int size>class game{
                             if (change){
                                 if (getText((TYPE)(((int)(bl.t))+1)) == "2048"){
                                     won=true;
+                                }
+                                if (!firstime[(TYPE)(((int)(bl.t))+1)] && (TYPE)(((int)(bl.t))+1) != F){
+                                    upd.play();
+                                    firstime[(TYPE)(((int)(bl.t))+1)]=true;
                                 }
                                 score+= std::stoi(getText((TYPE)(((int)(bl.t))+1)));
                                 blocks[j][k-1].t=(TYPE)(((int)(bl.t))+1);
@@ -262,6 +275,10 @@ template<int size>class game{
                                 if (getText((TYPE)(((int)(bl.t))+1)) == "2048"){
                                     won=true;
                                 }
+                                if (!firstime[(TYPE)(((int)(bl.t))+1)] && (TYPE)(((int)(bl.t))+1) != F){
+                                    upd.play();
+                                    firstime[(TYPE)(((int)(bl.t))+1)]=true;
+                                }
                                 score+= std::stoi(getText((TYPE)(((int)(bl.t))+1)));
                                 blocks[j][k+1].t=(TYPE)(((int)(bl.t))+1);
                                 blocks[j][k+1].i.set(std::format("assets/images/{}.png",getText(blocks[j][k+1].t)).c_str());
@@ -319,6 +336,10 @@ template<int size>class game{
                                 if (getText((TYPE)(((int)(bl.t))+1)) == "2048"){
                                     won=true;
                                 }
+                                if (!firstime[(TYPE)(((int)(bl.t))+1)] && (TYPE)(((int)(bl.t))+1) != F){
+                                    upd.play();
+                                    firstime[(TYPE)(((int)(bl.t))+1)]=true;
+                                }
                                 score+= std::stoi(getText((TYPE)(((int)(bl.t))+1)));
                                 blocks[k-1][i].t=(TYPE)(((int)(bl.t))+1);
                                 blocks[k-1][i].i.set(std::format("assets/images/{}.png",getText(blocks[k-1][i].t)).c_str());
@@ -375,6 +396,10 @@ template<int size>class game{
                             if (change){
                                 if (getText((TYPE)(((int)(bl.t))+1)) == "2048"){
                                     won=true;
+                                }
+                                if (!firstime[(TYPE)(((int)(bl.t))+1)] && (TYPE)(((int)(bl.t))+1) != F){
+                                    upd.play();
+                                    firstime[(TYPE)(((int)(bl.t))+1)]=true;
                                 }
                                 score+= std::stoi(getText((TYPE)(((int)(bl.t))+1)));
                                 blocks[k+1][i].t=(TYPE)(((int)(bl.t))+1);
@@ -534,10 +559,14 @@ void tRun(){
     tText moves(&f,"0");
     moves.r.x = movestxt.r.w+20;
     moves.r.y = movestxt.r.y;
+    tText status(&f, "Status:- Play");
+    status.r.y = movestxt.r.y+50;
     game<tsize> g;
     SDL_Event e;
     bool running=true;
-    bool lost=false;
+    bool lost=false,played=false;
+    tSound winS("assets/sounds/win.mp3");
+    tSound loseS("assets/sounds/lose.mp3");
 
     SDL_ShowWindow(window);
     while (running){
@@ -574,15 +603,14 @@ void tRun(){
         
         if (!g.won && !lost){
             auto s = move(g,false,SDLK_UNKNOWN,0.1);
-            if (!s.second){
+            if (!s.second && !g.won){
                 bool st1=false,st2=false,st3=false,st4=false;
                 auto st=move(g,true,SDLK_LEFT,0);
                 if (!st.second){
                     st1=!st.first;
                 }
                 st=move(g,true,SDLK_RIGHT,0);
-                if (!st.second){
-                    st2=!st.first;
+                if (!st.second){                   st2=!st.first;
                 }
                 st=move(g,true,SDLK_UP,0);
                 if (!st.second){
@@ -595,12 +623,71 @@ void tRun(){
                 lost = st1 && st2 && st3 && st4;
             }
         }
+        auto st = status.get();
+        if (st.find("Play") != st.npos){
+            if (g.won){
+                status.set("Status:- You Won");
+            }
+            else if (lost){
+                status.set("Status:- You Lost");
+            }
+        }
+
+        if (tKIsDo(SDLK_r)){
+            std::cout << "Are you sure(y/n): ";
+            std::string response;
+            SDL_HideWindow(window);
+            std::getline(std::cin,response);
+            SDL_ShowWindow(window);
+            if (response == "y" || response == "Y"){
+                g.reset();
+                lost=false;
+                played=false;
+                status.set("Status:- Play");    
+            }
+        }
+
+        bool ctrl = tKIsDo(SDLK_LCTRL) || tKIsDo(SDLK_RCTRL);
+        if (ctrl && tKIsPr(SDLK_s)){
+            std::ofstream save("save.txt",std::ios::app);
+            if (save.is_open()){
+                std::cout << "Enter a Name\n";
+                std::string response,highest="";
+                SDL_HideWindow(window);
+                std::getline(std::cin, response);
+                if (g.score != 0){
+                    int high=0;
+                    for (auto& bb : g.blocks){
+                        for (auto& b : bb){
+                            if (b.t != Z){
+                                high = std::max(high, (int)b.t);
+                            }
+                        }
+                    }
+                    highest = std::format(" And the Higghest Block is The {} {}", getText((TYPE)high), ((getText((TYPE)high) == "2048") ? std::format(" Which means {} Has Won",response) : ""));
+                }
+                SDL_ShowWindow(window);
+                save << response << " Scored " << score.get() << " In " << moves.get() << " Moves" << highest << "\n";
+                save.close();
+            }
+        }
+        if (!played){
+            if (g.won){
+                winS.play();
+                played=true;
+            }
+            else if (lost){
+                loseS.play();
+                played=true;
+            }
+        }
         SDL_RenderClear(renderer);
         g.draw();
         scoretxt.draw();
         score.draw();
         movestxt.draw();
         moves.draw();
+        status.draw();
         SDL_RenderPresent(renderer);
 
         tKUpdate();
@@ -657,7 +744,7 @@ SDL_Renderer* tGetRenderer(){
     return renderer;
 }
 int tGetW(){
-    return 900;
+    return 854;
 }
 int tGetH(){
     return 480;
