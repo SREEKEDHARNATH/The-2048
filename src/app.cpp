@@ -14,6 +14,7 @@
 #include <iostream>
 #include <map>
 #include <random>
+#include <string>
 #include <utility>
 #include <format>
 
@@ -154,6 +155,8 @@ template<int size>class game{
         map[{b.i.r.x,b.i.r.y}]=&b;
     }
     public:
+        int score=0,moves=0;
+        bool won=false;
         game(){
             dis = std::uniform_int_distribution<int>(1,3);
             std::random_device rd;
@@ -185,8 +188,9 @@ template<int size>class game{
             }
 
             summonrand();
+            score=0;
         }
-        void mvleft(){
+        bool mvleft(bool change=true){
             bool moved=false;
             for (int i=1;i<size;i++){
                 for (int j=0;j<size;j++){
@@ -197,41 +201,53 @@ template<int size>class game{
                             k--;
                         }
                         if (k > 0 && blocks[j][k-1].t == bl.t && !blocks[j][k-1].promoted && bl.t != TTFE){
-                            blocks[j][k-1].t=(TYPE)(((int)(bl.t))+1);
-                            blocks[j][k-1].i.set(std::format("assets/images/{}.png",getText(blocks[j][k-1].t)).c_str());
-                            blocks[j][k-1].i.r=bgr[j][k-1];
-                            blocks[j][k-1].promoted=true;
-                            bl.t=Z;
+                            if (change){
+                                if (getText((TYPE)(((int)(bl.t))+1)) == "2048"){
+                                    won=true;
+                                }
+                                score+= std::stoi(getText((TYPE)(((int)(bl.t))+1)));
+                                blocks[j][k-1].t=(TYPE)(((int)(bl.t))+1);
+                                blocks[j][k-1].i.set(std::format("assets/images/{}.png",getText(blocks[j][k-1].t)).c_str());
+                                blocks[j][k-1].i.r=bgr[j][k-1];
+                                blocks[j][k-1].promoted=true;
+                                bl.t=Z;
+                            }
                             moved=true;
                         }
                         else if (k != i){
-                            blocks[j][k].t=bl.t;
-                            blocks[j][k].i.set(std::format("assets/images/{}.png",getText(blocks[j][k].t)).c_str());
-                            blocks[j][k].i.r=bgr[j][k];
-                            bl.t=Z;
+                            if (change){
+                                blocks[j][k].t=bl.t;
+                                blocks[j][k].i.set(std::format("assets/images/{}.png",getText(blocks[j][k].t)).c_str());
+                                blocks[j][k].i.r=bgr[j][k];
+                                bl.t=Z;
+                            }
                             moved=true;
                         }
                     }
                 }
             }
-            for (auto& bb : bgr){
-                for (auto& b : bb){
-                    map[{b.x,b.y}]=NULL;
-                }
-            }
-            for (auto& bb : blocks){
-                for (auto& b : bb){
-                    b.promoted=false;
-                    if (b.t != Z){
-                        map[{b.i.r.x,b.i.r.y}]=&b;
+            if (change){
+                for (auto& bb : bgr){
+                    for (auto& b : bb){
+                        map[{b.x,b.y}]=NULL;
                     }
                 }
+                for (auto& bb : blocks){
+                    for (auto& b : bb){
+                        b.promoted=false;
+                        if (b.t != Z){
+                            map[{b.i.r.x,b.i.r.y}]=&b;
+                        }
+                    }
+                }
+                if (moved){
+                    summonrand();
+                    moves++;
+                }
             }
-            if (moved){
-                summonrand();
-            }
+            return moved;
         }
-        void mvright(){
+        bool mvright(bool change=true){
             bool moved=false;
             for (int i=size-2;i>=0;i--){
                 for (int j=0;j<size;j++){
@@ -242,41 +258,53 @@ template<int size>class game{
                             k++;
                         }
                         if (k < size-1 && blocks[j][k+1].t == bl.t && !blocks[j][k+1].promoted && bl.t != TTFE){
-                            blocks[j][k+1].t=(TYPE)(((int)(bl.t))+1);
-                            blocks[j][k+1].i.set(std::format("assets/images/{}.png",getText(blocks[j][k+1].t)).c_str());
-                            blocks[j][k+1].i.r=bgr[j][k+1];
-                            blocks[j][k+1].promoted=true;
-                            bl.t=Z;
+                            if (change){
+                                if (getText((TYPE)(((int)(bl.t))+1)) == "2048"){
+                                    won=true;
+                                }
+                                score+= std::stoi(getText((TYPE)(((int)(bl.t))+1)));
+                                blocks[j][k+1].t=(TYPE)(((int)(bl.t))+1);
+                                blocks[j][k+1].i.set(std::format("assets/images/{}.png",getText(blocks[j][k+1].t)).c_str());
+                                blocks[j][k+1].i.r=bgr[j][k+1];
+                                blocks[j][k+1].promoted=true;
+                                bl.t=Z;
+                            }
                             moved=true;
                         }
                         else if (k != i){
-                            blocks[j][k].t=bl.t;
-                            blocks[j][k].i.set(std::format("assets/images/{}.png",getText(blocks[j][k].t)).c_str());
-                            blocks[j][k].i.r=bgr[j][k];
-                            bl.t=Z;
+                            if (change){
+                                blocks[j][k].t=bl.t;
+                                blocks[j][k].i.set(std::format("assets/images/{}.png",getText(blocks[j][k].t)).c_str());
+                                blocks[j][k].i.r=bgr[j][k];
+                                bl.t=Z;
+                            }
                             moved=true;
                         }
                     }
                 }
             }
-            for (auto& bb : bgr){
-                for (auto& b : bb){
-                    map[{b.x,b.y}]=NULL;
-                }
-            }
-            for (auto& bb : blocks){
-                for (auto& b : bb){
-                    b.promoted=false;
-                    if (b.t != Z){
-                        map[{b.i.r.x,b.i.r.y}]=&b;
+            if (change){
+                for (auto& bb : bgr){
+                    for (auto& b : bb){
+                        map[{b.x,b.y}]=NULL;
                     }
                 }
+                for (auto& bb : blocks){
+                    for (auto& b : bb){
+                        b.promoted=false;
+                        if (b.t != Z){
+                            map[{b.i.r.x,b.i.r.y}]=&b;
+                        }
+                    }
+                }
+                if (moved){
+                    summonrand();
+                    moves++;
+                }
             }
-            if (moved){
-                summonrand();
-            }
+            return moved;
         }
-        void mvup(){
+        bool mvup(bool change=true){
             bool moved=false;
             for (int j=1;j<size;j++){
                 for (int i=0;i<size;i++){
@@ -287,41 +315,53 @@ template<int size>class game{
                             k--;
                         }
                         if (k > 0 && blocks[k-1][i].t == bl.t && !blocks[k-1][i].promoted && bl.t != TTFE){
-                            blocks[k-1][i].t=(TYPE)(((int)(bl.t))+1);
-                            blocks[k-1][i].i.set(std::format("assets/images/{}.png",getText(blocks[k-1][i].t)).c_str());
-                            blocks[k-1][i].i.r=bgr[k-1][i];
-                            blocks[k-1][i].promoted=true;
-                            bl.t=Z;
+                            if (change){
+                                if (getText((TYPE)(((int)(bl.t))+1)) == "2048"){
+                                    won=true;
+                                }
+                                score+= std::stoi(getText((TYPE)(((int)(bl.t))+1)));
+                                blocks[k-1][i].t=(TYPE)(((int)(bl.t))+1);
+                                blocks[k-1][i].i.set(std::format("assets/images/{}.png",getText(blocks[k-1][i].t)).c_str());
+                                blocks[k-1][i].i.r=bgr[k-1][i];
+                                blocks[k-1][i].promoted=true;
+                                bl.t=Z;
+                            }
                             moved=true;
                         }
                         else if (k != j){
-                            blocks[k][i].t=bl.t;
-                            blocks[k][i].i.set(std::format("assets/images/{}.png",getText(blocks[k][i].t)).c_str());
-                            blocks[k][i].i.r=bgr[k][i];
-                            bl.t=Z;
+                            if (change){
+                                blocks[k][i].t=bl.t;
+                                blocks[k][i].i.set(std::format("assets/images/{}.png",getText(blocks[k][i].t)).c_str());
+                                blocks[k][i].i.r=bgr[k][i];
+                                bl.t=Z;
+                            }
                             moved=true;
                         }
                     }
                 }
             }
-            for (auto& bb : bgr){
-                for (auto& b : bb){
-                    map[{b.x,b.y}]=NULL;
-                }
-            }
-            for (auto& bb : blocks){
-                for (auto& b : bb){
-                    b.promoted=false;
-                    if (b.t != Z){
-                        map[{b.i.r.x,b.i.r.y}]=&b;
+            if (change){
+                for (auto& bb : bgr){
+                    for (auto& b : bb){
+                        map[{b.x,b.y}]=NULL;
                     }
                 }
+                for (auto& bb : blocks){
+                    for (auto& b : bb){
+                        b.promoted=false;
+                        if (b.t != Z){
+                            map[{b.i.r.x,b.i.r.y}]=&b;
+                        }
+                    }
+                }
+                if (moved){
+                    summonrand();
+                    moves++;
+                }
             }
-            if (moved){
-                summonrand();
-            }
+            return moved;
         }
-        void mvdown(){
+        bool mvdown(bool change=true){
             bool moved=false;
             for (int j=size-2;j>=0;j--){
                 for (int i=0;i<size;i++){
@@ -332,39 +372,51 @@ template<int size>class game{
                             k++;
                         }
                         if (k < size-1 && blocks[k+1][i].t == bl.t && !blocks[k+1][i].promoted && bl.t != TTFE){
-                            blocks[k+1][i].t=(TYPE)(((int)(bl.t))+1);
-                            blocks[k+1][i].i.set(std::format("assets/images/{}.png",getText(blocks[k+1][i].t)).c_str());
-                            blocks[k+1][i].i.r=bgr[k+1][i];
-                            blocks[k+1][i].promoted=true;
-                            bl.t=Z;
+                            if (change){
+                                if (getText((TYPE)(((int)(bl.t))+1)) == "2048"){
+                                    won=true;
+                                }
+                                score+= std::stoi(getText((TYPE)(((int)(bl.t))+1)));
+                                blocks[k+1][i].t=(TYPE)(((int)(bl.t))+1);
+                                blocks[k+1][i].i.set(std::format("assets/images/{}.png",getText(blocks[k+1][i].t)).c_str());
+                                blocks[k+1][i].i.r=bgr[k+1][i];
+                                blocks[k+1][i].promoted=true;
+                                bl.t=Z;
+                            }
                             moved=true;
                         }
                         else if (k != j){
-                            blocks[k][i].t=bl.t;
-                            blocks[k][i].i.set(std::format("assets/images/{}.png",getText(blocks[k][i].t)).c_str());
-                            blocks[k][i].i.r=bgr[k][i];
-                            bl.t=Z;
+                            if (change){
+                                blocks[k][i].t=bl.t;
+                                blocks[k][i].i.set(std::format("assets/images/{}.png",getText(blocks[k][i].t)).c_str());
+                                blocks[k][i].i.r=bgr[k][i];
+                                bl.t=Z;
+                            }
                             moved=true;
                         }
                     }
                 }
             }
-            for (auto& bb : bgr){
-                for (auto& b : bb){
-                    map[{b.x,b.y}]=NULL;
-                }
-            }
-            for (auto& bb : blocks){
-                for (auto& b : bb){
-                    b.promoted=false;
-                    if (b.t != Z){
-                        map[{b.i.r.x,b.i.r.y}]=&b;
+            if (change){
+                for (auto& bb : bgr){
+                    for (auto& b : bb){
+                        map[{b.x,b.y}]=NULL;
                     }
                 }
+                for (auto& bb : blocks){
+                    for (auto& b : bb){
+                        b.promoted=false;
+                        if (b.t != Z){
+                            map[{b.i.r.x,b.i.r.y}]=&b;
+                        }
+                    }
+                }
+                if (moved){
+                    summonrand();
+                    moves++;
+                }
             }
-            if (moved){
-                summonrand();
-            }
+            return moved;
         }
         void draw(){
             for (auto& bb : bgr){
@@ -386,62 +438,85 @@ template<int size>class game{
             }
         }
 };
-#define tsize 8
-void move(game<tsize>& g,float secs=2){
+#define tsize 5
+std::pair<bool, bool> move(game<tsize>& g,bool forced=false,SDL_KeyCode key=SDLK_UNKNOWN,float secs=2){
     bool left=false,right=false,up=false,down=false;
+    if (forced){
+        if (key == SDLK_LEFT){
+            left=true;
+        }
+        else if (key == SDLK_RIGHT){
+            right=true;
+        }
+        else if (key == SDLK_UP){
+            up=true;
+        }
+        else if (key == SDLK_DOWN){
+            down=true;
+        }
+        else {
+            forced=false;
+        }
+    }
 
     static int startx=0,starty=0;
-    if (tMIsDo(1)){
-        if (tMIsPr(1)){
-            startx=tMGetX();
-            starty=tMGetY();
+    if (!forced){
+        if (tMIsDo(1)){
+            if (tMIsPr(1)){
+                startx=tMGetX();
+                starty=tMGetY();
+            }
+            if (std::abs(tMGetX()-startx) >= 100){
+                if ((tMGetX()-startx) >= 100){
+                    right=true;
+                }
+                else {
+                    left=true;
+                }
+                startx=tMGetX();
+                starty=tMGetY();
+            }
+            else if (std::abs(tMGetY()-starty) >= 100){
+                if ((tMGetY()-starty) >= 100){
+                    down=true;
+                }
+                else {
+                    up=true;
+                }
+                startx=tMGetX();
+                starty=tMGetY();
+            }
         }
-        if (std::abs(tMGetX()-startx) >= 100){
-            if ((tMGetX()-startx) >= 100){
-                right=true;
-            }
-            else {
-                left=true;
-            }
-            startx=tMGetX();
-            starty=tMGetY();
-        }
-        else if (std::abs(tMGetY()-starty) >= 100){
-            if ((tMGetY()-starty) >= 100){
-                down=true;
-            }
-            else {
-                up=true;
-            }
+        else {
             startx=tMGetX();
             starty=tMGetY();
         }
     }
-    else {
-        startx=tMGetX();
-        starty=tMGetY();
-    }
-    
+    bool mvd=false,wait;
     static Uint64 start=0;
+    wait=true;
     if ((SDL_GetTicks64()-start) >= (secs*1000)){
         start=SDL_GetTicks64();
-        if (tKIsPr(SDLK_LEFT) || left){
-            g.mvleft();
+        wait=false;
+        if ((forced ? false : tKIsPr(SDLK_LEFT)) || left){
+            mvd=g.mvleft(!forced);
         }
-        else if (tKIsPr(SDLK_RIGHT) || right){
-            g.mvright();
+        else if ((forced ? false : tKIsPr(SDLK_RIGHT)) || right){
+            mvd=g.mvright((!forced));
         }
-        else if (tKIsPr(SDLK_UP) || up){
-            g.mvup();
+        else if ((forced ? false : tKIsPr(SDLK_UP)) || up){
+            mvd=g.mvup((!forced));
         }
-        else if (tKIsPr(SDLK_DOWN) || down){
-            g.mvdown();
+        else if ((forced ? false : tKIsPr(SDLK_DOWN)) || down){
+            mvd=g.mvdown((!forced));
         }
         else {
             start=0;
+            wait=true;
         }
     }
     left=false,right=false,up=false,down=false;
+    return {mvd,wait};
 }
 void tRun(){
     if (!tInit()){
@@ -451,10 +526,18 @@ void tRun(){
 
     tFont f("assets/font.ttf");
     tImage img(255,0,0);
-    tText txt(&f,"Hello World");
+    tText scoretxt(&f,"Score:- ");
+    tText score(&f,"0");
+    score.r.x = scoretxt.r.w+20;
+    tText movestxt(&f,"Moves:- ");
+    movestxt.r.y = scoretxt.r.h+20;
+    tText moves(&f,"0");
+    moves.r.x = movestxt.r.w+20;
+    moves.r.y = movestxt.r.y;
     game<tsize> g;
     SDL_Event e;
     bool running=true;
+    bool lost=false;
 
     SDL_ShowWindow(window);
     while (running){
@@ -482,9 +565,42 @@ void tRun(){
         if (tKIsPr(SDLK_ESCAPE)){
             running=false;
         }
-        move(g,1);
+        if (std::stoi(score.get()) != g.score){
+            score.set(std::to_string(g.score).c_str());
+        }
+        if (std::stoi(moves.get()) != g.moves){
+            moves.set(std::to_string(g.moves).c_str());
+        }
+        
+        if (!g.won && !lost){
+            auto s = move(g,false,SDLK_UNKNOWN,0.1);
+            if (!s.second){
+                bool st1=false,st2=false,st3=false,st4=false;
+                auto st=move(g,true,SDLK_LEFT,0);
+                if (!st.second){
+                    st1=!st.first;
+                }
+                st=move(g,true,SDLK_RIGHT,0);
+                if (!st.second){
+                    st2=!st.first;
+                }
+                st=move(g,true,SDLK_UP,0);
+                if (!st.second){
+                    st3=!st.first;
+                }
+                st=move(g,true,SDLK_DOWN,0);
+                if (!st.second){
+                    st4=!st.first;
+                }
+                lost = st1 && st2 && st3 && st4;
+            }
+        }
         SDL_RenderClear(renderer);
         g.draw();
+        scoretxt.draw();
+        score.draw();
+        movestxt.draw();
+        moves.draw();
         SDL_RenderPresent(renderer);
 
         tKUpdate();
@@ -541,10 +657,10 @@ SDL_Renderer* tGetRenderer(){
     return renderer;
 }
 int tGetW(){
-    return 1280;
+    return 900;
 }
 int tGetH(){
-    return 720;
+    return 480;
 }
 const char* tGetTitle(){
     return "The 2048";
